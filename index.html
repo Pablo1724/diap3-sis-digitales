@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Capítulo 3: Álgebra de Boole - Sistemas Digitales I</title>
+    <!-- Tailwind CSS para diseño moderno -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome para iconografía -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700;800&family=Fira+Code:wght@400;600&display=swap');
+        
+        :root {
+            --primary: #4f46e5; /* Indigo */
+            --secondary: #0ea5e9; /* Sky */
+            --dark: #0f172a;
+            --accent: #f59e0b;
+            --success: #10b981;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--dark);
+            color: #f8fafc;
+            margin: 0;
+            overflow: hidden; /* Navegación controlada por Diapositivas */
+            user-select: none;
+        }
+
+        /* Sistema de Diapositivas */
+        .slide-deck {
+            height: 100vh;
+            width: 100vw;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            perspective: 2000px;
+        }
+
+        .slide {
+            position: absolute;
+            width: 92%;
+            height: 86%;
+            background: white;
+            color: var(--dark);
+            border-radius: 2.5rem;
+            padding: 3.5rem;
+            box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.7);
+            display: none;
+            flex-direction: column;
+            transition: all 0.7s cubic-bezier(0.19, 1, 0.22, 1);
+            opacity: 0;
+            transform: scale(0.95) translateY(30px);
+            overflow-y: auto;
+        }
+
+        .slide.active {
+            display: flex;
+            opacity: 1;
+            transform: scale(1) translateY(0);
+            z-index: 10;
+        }
+
+        /* UI Elements */
+        .progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 6px;
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+            transition: width 0.4s ease;
+            z-index: 100;
+        }
+
+        .controls {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 1.5rem;
+            background: rgba(15, 23, 42, 0.95);
+            padding: 0.8rem 2.5rem;
+            border-radius: 9999px;
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            z-index: 100;
+        }
+
+        .btn-nav {
+            color: white;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: 0.3s;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .btn-nav:hover:not(.disabled) {
+            background: var(--primary);
+            transform: scale(1.15);
+            box-shadow: 0 0 15px rgba(79, 70, 229, 0.4);
+        }
+
+        .btn-nav.disabled { opacity: 0.2; cursor: not-allowed; }
+
+        .fs-btn {
+            position: fixed;
+            top: 1.5rem;
+            right: 1.5rem;
+            background: rgba(255,255,255,0.1);
+            color: white;
+            padding: 0.6rem 1.2rem;
+            border-radius: 0.8rem;
+            font-size: 0.75rem;
+            font-weight: 800;
+            cursor: pointer;
+            z-index: 100;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        /* Contenido Académico Estilos */
+        .mono { font-family: 'Fira Code', monospace; }
+        
+        .theorem-box {
+            background: #f8fafc;
+            border-left: 6px solid var(--primary);
+            padding: 1.2rem;
+            border-radius: 0 1rem 1rem 0;
+            transition: transform 0.3s ease;
+        }
+        .theorem-box:hover { transform: translateX(10px); background: #f1f5f9; }
+
+        .truth-table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+        .truth-table th { background: #f1f5f9; text-align: center; padding: 0.75rem; border: 1px solid #e2e8f0; font-size: 0.8rem; font-weight: 800; }
+        .truth-table td { text-align: center; padding: 0.75rem; border: 1px solid #e2e8f0; font-family: 'Fira Code'; font-size: 0.9rem; }
+        .highlight-row { background: rgba(79, 70, 229, 0.05); }
+
+        /* Animaciones */
+        @keyframes reveal {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .reveal { animation: reveal 0.8s ease-out forwards; }
+
+        @media (max-width: 1024px) {
+            .slide { padding: 2rem; width: 95%; height: 92%; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Barra de progreso -->
+    <div class="progress-bar" id="progressBar"></div>
+    
+    <!-- Botón de pantalla completa -->
+    <button class="fs-btn uppercase tracking-[0.2em]" onclick="toggleFullScreen()">
+        <i class="fas fa-expand-alt mr-2"></i> Pantalla Completa
+    </button>
+
+    <div class="slide-deck" id="deck">
+        
+        <!-- DIAPOSITIVA 1: PORTADA -->
+        <div class="slide active flex flex-col items-center justify-center text-center bg-gradient-to-br from-indigo-900 via-slate-900 to-blue-950 !text-white">
+            <div class="reveal">
+                <div class="mb-6 px-4 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 text-xs font-black tracking-[0.4em] uppercase inline-block">
+                    Sistemas Digitales I - Nivel Superior
+                </div>
+                <h1 class="text-6xl md:text-8xl font-black mb-4 tracking-tighter uppercase">Capítulo 3</h1>
+                <h2 class="text-3xl md:text-5xl font-light text-indigo-100/80 mb-16 tracking-wide uppercase">Álgebra de Boole</h2>
+                <div class="flex justify-center gap-12 text-slate-400">
+                    <div class="text-center group"><i class="fas fa-square-root-variable text-4xl mb-3 group-hover:text-indigo-400 transition-colors"></i><p class="text-[10px] font-bold">TEOREMAS</p></div>
+                    <div class="text-center group"><i class="fas fa-table text-4xl mb-3 group-hover:text-sky-400 transition-colors"></i><p class="text-[10px] font-bold">TABLAS</p></div>
+                    <div class="text-center group"><i class="fas fa-project-diagram text-4xl mb-3 group-hover:text-emerald-400 transition-colors"></i><p class="text-[10px] font-bold">LÓGICA</p></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- DIAPOSITIVA 2: INTRODUCCIÓN Y GENERALIDADES -->
+        <div class="slide">
+            <header class="flex justify-between items-start mb-12 border-b pb-8">
+                <div>
+                    <p class="text-indigo-600 font-black text-xs uppercase tracking-[0.2em] mb-2">Fundamentos Matemáticos</p>
+                    <h2 class="text-5xl font-extrabold text-slate-900">Generalidades</h2>
+                </div>
+                <i class="fas fa-info-circle text-4xl text-slate-200"></i>
+            </header>
+            <div class="grid lg:grid-cols-2 gap-16">
+                <div class="space-y-8">
+                    <p class="text-2xl text-slate-600 leading-relaxed">
+                        El Álgebra de Boole es la estructura matemática que permite modelar el comportamiento de los **circuitos lógicos digitales**.
+                    </p>
+                    <div class="bg-indigo-50 p-8 rounded-3xl border-l-8 border-indigo-600">
+                        <h4 class="font-bold text-indigo-900 mb-4 uppercase text-sm tracking-widest">¿Por qué es vital?</h4>
+                        <ul class="space-y-4 text-slate-700 text-sm">
+                            <li><i class="fas fa-compress-alt text-indigo-500 mr-2"></i> **Simplificación:** Reduce el número de compuertas físicas.</li>
+                            <li><i class="fas fa-check-double text-indigo-500 mr-2"></i> **Validación:** Comprueba la equivalencia entre circuitos.</li>
+                            <li><i class="fas fa-microchip text-indigo-500 mr-2"></i> **Optimización:** Mejora el rendimiento del hardware.</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="flex items-center justify-center p-12 bg-slate-900 rounded-[3rem]">
+                    <div class="text-center">
+                        <span class="text-6xl font-black text-white mono mb-4 block">{0, 1}</span>
+                        <p class="text-xs font-bold text-indigo-400 uppercase tracking-[0.3em]">El Dominio Booleano</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- DIAPOSITIVA 3: TEOREMAS DEL ÁLGEBRA DE BOOLE (I) -->
+        <div class="slide">
+            <header class="mb-10 border-b pb-6">
+                <h2 class="text-5xl font-extrabold text-slate-900">Teoremas de Boole (I)</h2>
+                <p class="text-slate-500 mt-2 italic">Leyes fundamentales para una variable</p>
+            </header>
+            <div class="grid md:grid-cols-2 gap-8">
+                <div class="space-y-4">
+                    <div class="theorem-box">
+                        <h5 class="font-black text-xs text-indigo-600 uppercase mb-1">Identidad</h5>
+                        <p class="mono font-bold text-xl">A + 0 = A <br> A · 1 = A</p>
+                    </div>
+                    <div class="theorem-box">
+                        <h5 class="font-black text-xs text-indigo-600 uppercase mb-1">Nulidad</h5>
+                        <p class="mono font-bold text-xl">A + 1 = 1 <br> A · 0 = 0</p>
+                    </div>
+                    <div class="theorem-box">
+                        <h5 class="font-black text-xs text-indigo-600 uppercase mb-1">Idempotencia</h5>
+                        <p class="mono font-bold text-xl">A + A = A <br> A · A = A</p>
+                    </div>
+                </div>
+                <div class="space-y-4">
+                    <div class="theorem-box">
+                        <h5 class="font-black text-xs text-indigo-600 uppercase mb-1">Inversa</h5>
+                        <p class="mono font-bold text-xl">A + Ā = 1 <br> A · Ā = 0</p>
+                    </div>
+                    <div class="theorem-box">
+                        <h5 class="font-black text-xs text-indigo-600 uppercase mb-1">Doble Negación</h5>
+                        <p class="mono font-bold text-xl">(A')' = A</p>
+                    </div>
+                    <div class="p-6 bg-slate-900 rounded-2xl text-indigo-100 text-xs italic">
+                        <i class="fas fa-lightbulb mr-2 text-amber-400"></i> Recuerda: "+" representa la operación OR y "·" representa la operación AND.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- DIAPOSITIVA 4: TEOREMAS DEL ÁLGEBRA DE BOOLE (II) -->
+        <div class="slide">
+            <header class="mb-10 border-b pb-6">
+                <h2 class="text-5xl font-extrabold text-slate-900">Teoremas de Boole (II)</h2>
+                <p class="text-slate-500 mt-2">Leyes Multivariable y De Morgan</p>
+            </header>
+            <div class="grid lg:grid-cols-2 gap-12 h-full">
+                <div class="space-y-6">
+                    <div class="p-8 bg-indigo-600 rounded-[2rem] text-white shadow-xl">
+                        <h4 class="text-2xl font-black mb-6 uppercase tracking-tighter">Leyes de De Morgan</h4>
+                        <div class="space-y-8">
+                            <div class="p-4 bg-white/10 rounded-xl">
+                                <p class="text-xs uppercase font-bold opacity-60 mb-2">Teorema 1</p>
+                                <p class="text-3xl mono font-black">!(A + B) = Ā · B'</p>
+                            </div>
+                            <div class="p-4 bg-white/10 rounded-xl">
+                                <p class="text-xs uppercase font-bold opacity-60 mb-2">Teorema 2</p>
+                                <p class="text-3xl mono font-black">!(A · B) = Ā + B'</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex flex-col justify-center gap-6">
+                    <div class="p-6 bg-slate-50 border rounded-3xl">
+                        <h5 class="font-bold text-slate-800 mb-2 underline">Ley Distributiva:</h5>
+                        <p class="mono text-lg">A + (B·C) = (A+B) · (A+C)</p>
+                    </div>
+                    <div class="p-6 bg-slate-50 border rounded-3xl">
+                        <h5 class="font-bold text-slate-800 mb-2 underline">Ley de Absorción:</h5>
+                        <p class="mono text-lg">A + (A·B) = A <br> A · (A+B) = A</p>
+                    </div>
+                    <p class="text-sm text-slate-500 italic">Estas leyes permiten transformar compuertas complejas en configuraciones más sencillas y eficientes.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- DIAPOSITIVA 5: FUNCIONES DEL ÁLGEBRA DE BOOLE -->
+        <div class="slide">
+            <header class="flex justify-between items-start mb-12 border-b pb-8">
+                <div>
+                    <h2 class="text-5xl font-extrabold text-slate-900">Funciones Booleanas</h2>
+                </div>
+                <i class="fas fa-function text-4xl text-slate-200"></i>
+            </header>
+            <div class="grid lg:grid-cols-2 gap-16">
+                <div class="space-y-8">
+                    <p class="text-xl text-slate-600">Una función lógica relaciona un conjunto de variables de entrada binarias para producir un resultado único (Salida).</p>
+                    <div class="p-6 bg-slate-50 border rounded-3xl">
+                        <h4 class="font-black text-indigo-700 uppercase text-xs mb-4">Ejemplo de Función:</h4>
+                        <p class="text-4xl mono font-bold text-center">F(A,B,C) = A'B + C</p>
+                    </div>
+                    <div class="concept-card">
+                        <h4 class="font-bold text-slate-800 mb-2">Elementos de la Función:</h4>
+                        <ul class="text-sm text-slate-600 space-y-2">
+                            <li><i class="fas fa-arrow-right text-indigo-500 mr-2"></i> **Literales:** La variable o su complemento (A, Ā).</li>
+                            <li><i class="fas fa-arrow-right text-indigo-500 mr-2"></i> **Términos:** Conjunto de literales unidos por AND u OR.</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="bg-slate-900 rounded-[3rem] p-10 flex flex-col items-center justify-center">
+                    
+                    <p class="text-indigo-400 text-xs font-bold mt-6 uppercase tracking-widest text-center">Implementación física de la función</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- DIAPOSITIVA 6: TABLA DE VERDAD -->
+        <div class="slide">
+            <header class="flex justify-between items-center mb-10 border-b pb-6">
+                <h2 class="text-4xl font-extrabold text-slate-900">Tabla de Verdad</h2>
+                <span class="px-4 py-2 bg-slate-100 rounded-xl font-bold text-xs text-slate-500 uppercase">Representación Exhaustiva</span>
+            </header>
+            <div class="grid lg:grid-cols-2 gap-12 h-full">
+                <div class="flex flex-col justify-center">
+                    <p class="text-xl text-slate-600 mb-6">Es una lista tabulada de todas las combinaciones posibles de entrada y su salida correspondiente.</p>
+                    <div class="p-6 bg-indigo-50 border rounded-3xl">
+                        <h5 class="font-bold text-indigo-800 mb-2">Cálculo de Filas:</h5>
+                        <p class="text-3xl mono font-black">2<sup>n</sup></p>
+                        <p class="text-xs mt-2 text-indigo-600">Donde **n** es el número de variables de entrada.</p>
+                    </div>
+                </div>
+                <div class="bg-white border-2 border-slate-100 rounded-3xl p-6 shadow-sm">
+                    <table class="truth-table">
+                        <thead>
+                            <tr><th>A</th><th>B</th><th>F = A + B'</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>0</td><td>0</td><td class="text-indigo-600">1</td></tr>
+                            <tr><td>0</td><td>1</td><td class="text-slate-300">0</td></tr>
+                            <tr class="highlight-row"><td>1</td><td>0</td><td class="text-indigo-600">1</td></tr>
+                            <tr><td>1</td><td>1</td><td class="text-indigo-600">1</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- DIAPOSITIVA 7: MINTERMINOS -->
+        <div class="slide">
+            <header class="mb-12 border-b pb-8">
+                <h2 class="text-5xl font-extrabold text-slate-900">Maxterminos y Minterminos</h2>
+                <p class="text-slate-500 mt-2">Formas canónicas de representación</p>
+            </header>
+            <div class="grid lg:grid-cols-2 gap-10">
+                <div class="p-10 bg-indigo-600 rounded-[2.5rem] text-white shadow-xl relative overflow-hidden group">
+                    <div class="relative z-10">
+                        <h3 class="text-3xl font-black mb-4 uppercase tracking-tighter">Minterminos (m)</h3>
+                        <p class="text-indigo-100 text-sm mb-8 leading-relaxed">
+                            Es un término AND que contiene todas las variables. Representa una fila donde la salida es **1**.
+                        </p>
+                        <div class="p-4 bg-white/10 rounded-xl mono text-lg font-bold">
+                            F = Σ m(0, 2, 3)
+                        </div>
+                        <p class="text-[10px] mt-6 font-bold uppercase tracking-widest opacity-60">Suma de Productos (SOP)</p>
+                    </div>
+                    <i class="fas fa-plus absolute -bottom-10 -right-10 text-[12rem] opacity-5"></i>
+                </div>
+                <div class="p-10 bg-slate-900 rounded-[2.5rem] text-white shadow-xl relative overflow-hidden group">
+                    <div class="relative z-10">
+                        <h3 class="text-3xl font-black mb-4 uppercase tracking-tighter text-sky-400">Maxterminos (M)</h3>
+                        <p class="text-slate-400 text-sm mb-8 leading-relaxed">
+                            Es un término OR que contiene todas las variables. Representa una fila donde la salida es **0**.
+                        </p>
+                        <div class="p-4 bg-white/5 border border-white/10 rounded-xl mono text-lg font-bold text-sky-300">
+                            F = Π M(1)
+                        </div>
+                        <p class="text-[10px] mt-6 font-bold uppercase tracking-widest opacity-40">Producto de Sumas (POS)</p>
+                    </div>
+                    <i class="fas fa-times absolute -bottom-10 -right-10 text-[12rem] opacity-5 text-sky-500"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- DIAPOSITIVA 8: EJEMPLO EXPLICADO -->
+        <div class="slide">
+            <header class="mb-12 border-b pb-6">
+                <h2 class="text-4xl font-extrabold text-slate-900">Ejemplo Paso a Paso</h2>
+            </header>
+            <div class="grid lg:grid-cols-2 gap-16 items-center">
+                <div class="space-y-6">
+                    <h4 class="text-xl font-bold text-indigo-700">Problema: Hallar la expresión SOP</h4>
+                    <p class="text-slate-600 text-sm">A partir de la tabla donde F es 1 para (A=0, B=1) y (A=1, B=1).</p>
+                    <div class="space-y-4">
+                        <div class="flex items-center gap-4 p-4 bg-slate-50 border rounded-2xl">
+                            <span class="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-xs">1</span>
+                            <span class="text-sm font-bold text-slate-700 italic">Identificar filas: m1 y m3</span>
+                        </div>
+                        <div class="flex items-center gap-4 p-4 bg-slate-50 border rounded-2xl">
+                            <span class="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-xs">2</span>
+                            <span class="text-sm font-bold text-slate-700 italic">Escribir términos: ĀB + AB</span>
+                        </div>
+                        <div class="flex items-center gap-4 p-4 bg-slate-50 border rounded-2xl">
+                            <span class="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-xs">3</span>
+                            <span class="text-sm font-bold text-slate-700 italic">Simplificar: B(Ā+A) = B(1) = B</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-indigo-900 rounded-[3rem] p-12 text-white flex flex-col items-center justify-center shadow-2xl">
+                    <h5 class="text-indigo-300 font-bold mb-6 uppercase text-xs tracking-widest">Resultado Final</h5>
+                    <div class="text-6xl font-black mono tracking-tighter">F = B</div>
+                    <div class="mt-8 p-4 bg-white/10 rounded-xl text-center">
+                        <p class="text-[10px] opacity-60">¡Un solo cable reemplaza un circuito complejo!</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- DIAPOSITIVA 9: APLICACIONES PRÁCTICAS -->
+        <div class="slide">
+            <h2 class="text-4xl font-extrabold text-slate-900 mb-12">Aplicaciones Prácticas</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div class="p-8 bg-white border-2 border-slate-100 rounded-[2rem] shadow-sm hover:border-indigo-400 transition-all flex flex-col items-center text-center">
+                    <div class="w-16 h-16 bg-indigo-100 text-indigo-600 rounded-2xl flex items-center justify-center mb-6 text-2xl"><i class="fas fa-microchip"></i></div>
+                    <h4 class="font-bold mb-2">Diseño de ICs</h4>
+                    <p class="text-xs text-slate-500 leading-relaxed">Simplificación masiva de funciones para reducir el tamaño de los procesadores modernos.</p>
+                </div>
+                <div class="p-8 bg-white border-2 border-slate-100 rounded-[2rem] shadow-sm hover:border-sky-400 transition-all flex flex-col items-center text-center">
+                    <div class="w-16 h-16 bg-sky-100 text-sky-600 rounded-2xl flex items-center justify-center mb-6 text-2xl"><i class="fas fa-robot"></i></div>
+                    <h4 class="font-bold mb-2">Lógica de Control</h4>
+                    <p class="text-xs text-slate-500 leading-relaxed">Programación de PLCs industriales para procesos de automatización de bajo nivel.</p>
+                </div>
+                <div class="p-8 bg-white border-2 border-slate-100 rounded-[2rem] shadow-sm hover:border-emerald-400 transition-all flex flex-col items-center text-center">
+                    <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center mb-6 text-2xl"><i class="fas fa-terminal"></i></div>
+                    <h4 class="font-bold mb-2">Compilación</h4>
+                    <p class="text-xs text-slate-500 leading-relaxed">Los compiladores utilizan lógica booleana para optimizar las estructuras de decisión (IF/ELSE).</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- DIAPOSITIVA 10: CIERRE -->
+        <div class="slide bg-slate-900 !text-white flex flex-col items-center justify-center text-center">
+            <h2 class="text-6xl font-black mb-8 tracking-tighter">Fin del Capítulo 3</h2>
+            <div class="w-24 h-2 bg-indigo-500 rounded-full mb-12"></div>
+            <p class="text-slate-400 max-w-xl mx-auto mb-16 leading-relaxed">
+                El Álgebra de Boole es el puente entre la teoría matemática y la realidad física del hardware digital. Dominar estas leyes es dominar el diseño eficiente.
+            </p>
+            <button onclick="goToSlide(0)" class="mt-16 px-12 py-4 bg-indigo-600 text-white font-black rounded-full hover:bg-indigo-500 transition-all shadow-2xl uppercase tracking-widest text-sm">REINICIAR PRESENTACIÓN</button>
+        </div>
+
+    </div>
+
+    <!-- Controles inferiores -->
+    <div class="controls">
+        <button class="btn-nav" id="prevBtn" onclick="prevSlide()"><i class="fas fa-chevron-left"></i></button>
+        <div class="flex items-center text-white px-2 font-black text-sm mono">
+            <span id="slideCounter">1</span> / 10
+        </div>
+        <button class="btn-nav" id="nextBtn" onclick="nextSlide()"><i class="fas fa-chevron-right"></i></button>
+    </div>
+
+    <script>
+        // --- MOTOR DE DIAPOSITIVAS ---
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.slide');
+        const progressBar = document.getElementById('progressBar');
+        const slideCounter = document.getElementById('slideCounter');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+
+        function updateSlide() {
+            // Actualizar visibilidad de diapositivas
+            slides.forEach((s, i) => s.classList.toggle('active', i === currentSlide));
+            
+            // Barra de progreso
+            const percent = ((currentSlide + 1) / slides.length) * 100;
+            progressBar.style.width = percent + "%";
+            
+            // UI Counter
+            slideCounter.innerText = currentSlide + 1;
+
+            // Estados de botones
+            prevBtn.classList.toggle('disabled', currentSlide === 0);
+            nextBtn.classList.toggle('disabled', currentSlide === slides.length - 1);
+            
+            // Reiniciar scroll interno de la diapositiva
+            slides[currentSlide].scrollTop = 0;
+        }
+
+        function nextSlide() { if (currentSlide < slides.length - 1) { currentSlide++; updateSlide(); } }
+        function prevSlide() { if (currentSlide > 0) { currentSlide--; updateSlide(); } }
+        function goToSlide(n) { currentSlide = n; updateSlide(); }
+
+        // Navegación por teclado (Flechas y Espacio)
+        document.addEventListener('keydown', (e) => {
+            if (e.key === "ArrowRight" || e.key === " ") nextSlide();
+            if (e.key === "ArrowLeft") prevSlide();
+        });
+
+        // Soporte de Pantalla Completa
+        function toggleFullScreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => {
+                    console.error(`Error al activar pantalla completa: ${err.message}`);
+                });
+            } else {
+                if (document.exitFullscreen) document.exitFullscreen();
+            }
+        }
+
+        // Inicializar vista inicial
+        updateSlide();
+    </script>
+</body>
+</html>
